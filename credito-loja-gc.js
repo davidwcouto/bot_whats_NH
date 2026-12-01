@@ -229,7 +229,28 @@ if (form === 'Devolução de Mercadorias') {
                 before:all.filter(x=>saleNumber(x.descricao)===code).map(publicSnapshot)});
         }
         const steps = allocate(eligible,amount);
-        assert(new Set(steps.map(x=>x.code)).size === steps.length, 'Esta prévia contém dois recebimentos abertos da mesma venda. Confira manualmente antes de prosseguir.');
+// Permite vários recebimentos da mesma venda quando
+// todos os selecionados serão quitados integralmente.
+const etapasPorVenda = new Map();
+
+for (const etapa of steps) {
+    const codigo = String(etapa.code);
+
+    if (!etapasPorVenda.has(codigo)) {
+        etapasPorVenda.set(codigo, []);
+    }
+
+    etapasPorVenda.get(codigo).push(etapa);
+}
+
+for (const etapas of etapasPorVenda.values()) {
+    assert(
+        etapas.length === 1 ||
+        etapas.every(etapa => etapa.remaining === 0),
+        'Esta prévia contém vários recebimentos da mesma venda ' +
+        'e uma baixa parcial. Confira manualmente antes de prosseguir.'
+    );
+}
         return {cfg,local:{id:String(local.id),name:local.nome,balance:local.balance},amount,form,note,
             formId,
             eligibleTotal:eligible.reduce((s,r)=>s+r.total,0), steps, date:d.todayISO().split('-').reverse().join('/')};
