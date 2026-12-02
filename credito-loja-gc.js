@@ -299,8 +299,31 @@ assert(
 				String(m.baixado) === '0',
 				'A listagem mudou durante a consulta. Atualize.'
 			);
-			const code = saleNumber(m.nome);
-            assert(code && /^\d+$/.test(String(m.pedido_id)), 'Recebimento sem vínculo de venda reconhecido.');
+const code = saleNumber(m.nome);
+
+if (!code || !/^\d+$/.test(String(m.pedido_id || ''))) {
+    const nomeCliente = cfg.clients.find(
+        cliente => cliente.id === String(m.cliente_id)
+    )?.name || '';
+
+    console.error('Recebimento sem vínculo de venda:', {
+        lojaId: String(m.loja_id),
+        clienteId: String(m.cliente_id),
+        nomeCliente,
+        recebimentoId: String(r.id),
+        descricaoListagem: r.descricao,
+        nomeEdicao: m.nome,
+        pedidoId: m.pedido_id,
+        pedidoParcelaId: m.pedido_parcela_id,
+        valor: m.valor_total
+    });
+
+    throw new Error(
+        `Recebimento ${r.id} do cliente ` +
+        `${nomeCliente || m.cliente_id} sem vínculo de venda reconhecido. ` +
+        'Consulte o diagnóstico no log do Railway.'
+    );
+}
             const parts = record.MovimentacoesFinanceirasParcela;
             assert(parts == null || (Array.isArray(parts) && !parts.filter(Boolean).length), 'Há parcelamento dentro da edição do recebimento. Confira manualmente.');
             const total = screenCents(m.valor_total);
